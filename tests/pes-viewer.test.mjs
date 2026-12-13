@@ -1,14 +1,15 @@
-// Tests für die Bibliotheken in index.html (PES-Leser/-Schreiber, Digitalisierer, Formate, Optimierer).
+// Tests für die Bibliotheken in index.html (PES-Leser/-Schreiber, Digitalisierer, Formate, Optimierer, Bearbeiten)
+// und die App-Dateien (Manifest, Service Worker).
 // Die Skripte werden direkt aus index.html geladen – es gibt keine zweite Kopie des Codes.
 // Aufruf: node --test tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import vm from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-const LIBS = 5; // die ersten fünf Skripte sind DOM-frei; das letzte ist die Oberfläche
+const LIBS = 6; // die ersten sechs Skripte sind DOM-frei; das letzte ist die Oberfläche
 
 function makeCtx() {
   const ctx = { atob, TextDecoder, TextEncoder, Buffer, console, Uint8Array };
@@ -18,7 +19,7 @@ function makeCtx() {
   return ctx;
 }
 const ctx = makeCtx();
-const { PES, Digitizer, Formats, Optimizer } = ctx;
+const { PES, Digitizer, Formats, Optimizer, Edit } = ctx;
 
 const exampleB64 = scripts[LIBS].match(/EXAMPLE_B64 = "([^"]+)"/)[1];
 const example = () => Uint8Array.from(Buffer.from(exampleB64, "base64"));
@@ -227,4 +228,117 @@ test("Optimierer: zu lange Stiche werden geteilt", () => {
   const r = Optimizer.toPes(P, Object.assign({}, Optimizer.DEFAULTS), {});
   const Q = PES.parse(r.bytes);
   assert.ok(Q.stats.longestStitch <= 121, `längster Stich ${Q.stats.longestStitch}`);
+});
+
+// ---------- Bearbeiten ----------
+// Rechteck 40 × 10 mm aus Stichen à 2 mm, rechts oben ein Markierungsstich
+function rect() {
+  const st = [];
+  for (let x = 0; x <= 400; x += 20) st.push([x, 0, 0]);
+  for (let x = 400; x >= 0; x -= 20) st.push([x, 100, 0]);
+  return PES.parse(PES.write({ stitches: st, threads: [{ r: 10, g: 120, b: 60, name: "Grün" }], name: "Rechteck" }));
+}
+const viaPes = (P, t) => PES.parse(Edit.toPes(P, t, { name: "x" }).bytes);
+
+test("Bearbeiten: 90° drehen tauscht Breite und Höhe, Stiche und Garn bleiben", () => {
+  const P = rect(), Q = viaPes(P, Edit.op(Edit.ident(), "rotR"));
+  noWarnings(Q);
+  assert.equal(Q.bounds.w, P.bounds.h);
+  assert.equal(Q.bounds.h, P.bounds.w);
+  assert.equal(Q.stats.stitches, P.stats.stitches);
+  assert.equal(Q.threads[0].hex, P.threads[0].hex);
+});
+
+test("Bearbeiten: Drehrichtung stimmt (rechts = im Uhrzeigersinn am Bildschirm)", () => {
+  const P = rect(); // erster Stich liegt links oben (x klein, y klein)
+  const first = (Q) => { const i = Q.cmds.findIndex((c) => c === 0); return [Q.xs[i] - (Q.bounds.minX + Q.bounds.maxX) / 2, Q.ys[i] - (Q.bounds.minY + Q.bounds.maxY) / 2]; };
+  const [x0, y0] = first(P); assert.ok(x0 < 0 && y0 < 0);
+  const [x1, y1] = first(viaPes(P, Edit.op(Edit.ident(), "rotR"))); assert.ok(x1 > 0 && y1 < 0, `rechts gedreht: ${x1},${y1}`); // links oben → rechts oben
+  const [x2, y2] = first(viaPes(P, Edit.op(Edit.ident(), "rotL"))); assert.ok(x2 < 0 && y2 > 0, `links gedreht: ${x2},${y2}`); // links oben → links unten
+  const [x3, y3] = first(viaPes(P, Edit.op(Edit.ident(), "flipH"))); assert.ok(x3 > 0 && y3 < 0);
+  const [x4, y4] = first(viaPes(P, Edit.op(Edit.ident(), "flipV"))); assert.ok(x4 < 0 && y4 > 0);
+});
+
+test("Bearbeiten: viermal drehen bzw. zweimal spiegeln ergibt die Ausgangslage", () => {
+  let t = Edit.ident();
+  for (let i = 0; i < 4; i++) t = Edit.op(t, "rotR");
+  assert.ok(Edit.isIdentity(t));
+  assert.ok(Edit.isIdentity(Edit.op(Edit.op(Edit.ident(), "flipH"), "flipH")));
+  assert.ok(Edit.isIdentity(Edit.op(Edit.op(Edit.ident(), "rotL"), "rotR")));
+});
+
+test("Bearbeiten: Beschreibung", () => {
+  const I = Edit.ident();
+  assert.equal(Edit.describe(I), "");
+  assert.equal(Edit.describe(Edit.op(I, "rotR")), "90° nach rechts gedreht");
+  assert.equal(Edit.describe(Edit.op(I, "rotL")), "90° nach links gedreht");
+  assert.equal(Edit.describe(Edit.op(Edit.op(I, "rotR"), "rotR")), "180° gedreht");
+  assert.equal(Edit.describe(Edit.withScale(Edit.op(I, "flipH"), 0.9)), "waagrecht gespiegelt, 90 %");
+  assert.equal(Edit.describe(Edit.op(I, "flipV")), "senkrecht gespiegelt");
+  assert.equal(Edit.describe(Edit.op(Edit.op(I, "rotR"), "flipH")), "90° nach rechts gedreht, waagrecht gespiegelt");
+  assert.ok(Edit.swapsAxes(Edit.op(I, "rotR")) && !Edit.swapsAxes(Edit.op(I, "flipV")));
+});
+
+test("Bearbeiten: Skalieren ändert die Größe, zu lange Stiche werden geteilt", () => {
+  const P = rect();
+  const Q = viaPes(P, Edit.withScale(Edit.ident(), 1.5));
+  noWarnings(Q);
+  assert.ok(Math.abs(Q.bounds.w - 600) <= 1 && Math.abs(Q.bounds.h - 150) <= 1, `${Q.bounds.w}×${Q.bounds.h}`);
+  // Stich von 0,0 → 0,100 (Seitenkante 10 mm) wird bei 150 % 15 mm lang und muss geteilt werden
+  assert.ok(Q.stats.longestStitch <= Edit.MAXST, `längster Stich ${Q.stats.longestStitch}`);
+  const S = viaPes(P, Edit.withScale(Edit.ident(), 0.5));
+  assert.ok(Math.abs(S.bounds.w - 200) <= 1 && Math.abs(S.bounds.h - 50) <= 1);
+});
+
+test("Bearbeiten: Beispieldatei gedreht und gespiegelt bleibt gültig", () => {
+  const P = PES.parse(example());
+  const Q = viaPes(P, Edit.op(Edit.op(Edit.ident(), "rotL"), "flipV"));
+  noWarnings(Q);
+  assert.equal(Q.stats.stitches, P.stats.stitches);
+  assert.equal(Q.stats.colors, P.stats.colors);
+  // Schnitte ab dem ersten Stich zählen (ein Schnitt davor ist wirkungslos und entfällt beim Neuschreiben)
+  const trims = (X) => { let n = 0, seen = false; for (const c of X.cmds) { if (c === 0) seen = true; else if (c === 2 && seen) n++; } return n; };
+  assert.equal(trims(Q), trims(P));
+  assert.deepEqual([...Q.threads.map((t) => t.hex)], [...P.threads.map((t) => t.hex)]);
+});
+
+test("Schablone: SVG im Maßstab 1:1 mit Rahmen, Mittelkreuz und einem Pfad je Farbe", () => {
+  const P = PES.parse(example());
+  const r = Edit.templateSvg(P, { hoop: { w: 100, h: 100 } });
+  assert.equal(r.w, 1000 + 160); assert.equal(r.h, 1000 + 160);
+  assert.match(r.svg, /^<svg [^>]*width="116mm" height="116mm"/);
+  assert.equal(r.paths, P.stats.colors);
+  assert.match(r.svg, /OBEN/);
+  const n = Edit.templateSvg(P, {});
+  assert.equal(n.w, Math.ceil(P.bounds.w + 160));
+  assert.doesNotMatch(n.svg, /stroke-dasharray="24 12"/); // ohne Rahmen
+});
+
+// ---------- App-Dateien ----------
+const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
+
+test("App: Manifest ist gültig und alle Icons existieren", () => {
+  const m = JSON.parse(read("manifest.webmanifest"));
+  assert.equal(m.start_url, "./");
+  assert.equal(m.display, "standalone");
+  for (const ic of m.icons) assert.ok(existsSync(new URL("../" + ic.src, import.meta.url)), ic.src);
+  assert.ok(m.icons.some((i) => i.purpose === "maskable"));
+  assert.ok(m.file_handlers[0].accept["application/x-embroidery"].includes(".pes"));
+  assert.match(html, /<link rel="manifest" href="manifest.webmanifest">/);
+});
+
+test("App: Service Worker cacht nur existierende Dateien und alle, die die Seite braucht", () => {
+  const sw = read("sw.js");
+  assert.doesNotThrow(() => new vm.Script(sw));
+  assert.match(sw, /__BUILD__/, "Platzhalter für die Version fehlt");
+  const assets = JSON.parse(sw.match(/const ASSETS = (\[[\s\S]*?\]);/)[1].replace(/,\s*\]/, "]"));
+  for (const a of assets) if (a !== "./") assert.ok(existsSync(new URL("../" + a, import.meta.url)), a);
+  const used = [...html.matchAll(/(?:href|src)="((?:fonts|icons)\/[^"]+)"|url\(((?:fonts|icons)\/[^)]+)\)/g)].map((m) => m[1] || m[2]);
+  for (const u of used) assert.ok(assets.includes(u), `${u} fehlt im Offline-Cache`);
+});
+
+test("App: CI veröffentlicht alle nötigen Dateien", () => {
+  const wf = read(".github/workflows/pages.yml");
+  for (const f of ["index.html", "fonts", "icons", "manifest.webmanifest", "sw.js"]) assert.match(wf, new RegExp("cp (-r )?" + f.replace(".", "\\.")), f);
+  assert.match(wf, /__BUILD__/);
 });

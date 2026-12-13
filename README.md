@@ -6,9 +6,15 @@ Viewer und Konverter für Stickdateien, der komplett im Browser läuft – Datei
 - wandelt rund 40 weitere Stickformate (DST, EXP, JEF, VP3, HUS, XXX, PCS, SEW, SHV …) in PES um
 - digitalisiert **SVG** und Bilder (PNG, JPG) automatisch
 - zeigt das Muster auf Stoff, spielt den Stickablauf ab, prüft und optimiert die Datei
-- speichert PES für die Übertragung an die Stickmaschine
+- dreht, spiegelt und skaliert Motive (mit Warnung, wenn die Stichdichte nicht mehr passt)
+- druckt eine Positionierschablone im Maßstab 1:1 und ein Arbeitsblatt mit Garnfolge
+- speichert PES direkt für die Übertragung an die Stickmaschine
+- lässt sich als App installieren, läuft offline und öffnet Stickdateien über „Öffnen mit …“ bzw. „Teilen an …“ (Android)
 
-Die ganze App ist eine einzige Datei: [`index.html`](index.html). Die Schrift (Figtree, SIL OFL 1.1) liegt in [`fonts/`](fonts) und wird selbst ausgeliefert, damit keine Anfragen an Dritte gehen.
+Die ganze App steckt in einer Datei: [`index.html`](index.html). Dazu kommen:
+
+- [`fonts/`](fonts) – die Schrift Figtree (SIL OFL 1.1), selbst ausgeliefert, damit keine Anfragen an Dritte gehen
+- [`manifest.webmanifest`](manifest.webmanifest), [`sw.js`](sw.js), [`icons/`](icons) – Installation als App, Offline-Cache, Öffnen/Teilen von Dateien
 
 ## Entwicklung
 
@@ -20,4 +26,4 @@ Die Tests laden die Bibliotheken direkt aus `index.html` (PES-Leser/-Schreiber, 
 
 ## Deployment
 
-Jeder Push auf `main` läuft durch die Tests und wird danach per GitHub Actions auf GitHub Pages veröffentlicht (`.github/workflows/pages.yml`). Pull Requests werden nur getestet.
+Jeder Push auf `main` läuft durch die Tests und wird danach per GitHub Actions auf GitHub Pages veröffentlicht (`.github/workflows/pages.yml`). Dabei ersetzt die CI `__BUILD__` in `sw.js` durch den Commit, sodass jede Version einen eigenen Offline-Cache bekommt. Pull Requests werden nur getestet.

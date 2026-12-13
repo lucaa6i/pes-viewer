@@ -41,7 +41,12 @@ jobs:
         run: |
           mkdir _site
           cp index.html _site/
+          cp manifest.webmanifest _site/
           cp -r fonts _site/
+          cp -r icons _site/
+          cp sw.js _site/
+          # eigener Offline-Cache je Version
+          sed -i "s/__BUILD__/${GITHUB_SHA::12}/" _site/sw.js
           touch _site/.nojekyll
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

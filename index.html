@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PES-Viewer</title>
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="description" content="Viewer und Konverter für Stickdateien, komplett im Browser: öffnet Brother PES/PEC, wandelt rund 40 Stickformate (DST, EXP, JEF, VP3, HUS, XXX, PCS …) sowie SVG und Bilder in PES um, prüft und optimiert Stickmuster.">
 <style>
 @font-face{font-family:Figtree;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/figtree-400.woff2) format("woff2")}
@@ -192,14 +197,14 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
       <label class="chk"><input type="checkbox" id="cMerge" checked> Gleiche Farben zusammenfassen</label>
     </div>
     <p id="cStatus" role="status"></p>
-    <button class="btn pri" id="saveBtn" type="button">PES speichern (.zip)</button>
+    <button class="btn pri" id="saveBtn" type="button">PES speichern</button>
     <p class="hint">Automatisch digitalisiert: Bitte zuerst auf einem Stoffrest testen.</p>
   </div>
   <div class="sec" id="fmtBox" hidden style="background:var(--soft)">
     <h2>In PES umgewandelt</h2>
     <p id="fmtInfo" style="margin:0 0 12px"></p>
     <p id="fmtWarn" class="hint" style="margin:0 0 12px;color:var(--acc)" hidden></p>
-    <button class="btn pri" id="fmtSave" type="button" style="width:100%;justify-content:center">PES speichern (.zip)</button>
+    <button class="btn pri" id="fmtSave" type="button" style="width:100%;justify-content:center">PES speichern</button>
     <p id="fmtStatus" class="hint" role="status"></p>
   </div>
   <div class="sec only-empty" id="intro">
@@ -210,6 +215,8 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
       <li><b>Prüfen &amp; optimieren</b> – doppelte, zu kurze oder zu lange Stiche, Dichte, Farbwechsel</li>
       <li><b>An die Maschine</b> – PES speichern, mit Anleitung für WLAN oder USB-Stick</li>
     </ul>
+    <div class="installBox" id="installBox" hidden><button class="btn pri" id="installBtn" type="button">Als App installieren</button><span class="hint" style="margin:0">Läuft dann auch offline und öffnet Stickdateien direkt.</span></div>
+    <p class="hint" id="iosHint" hidden>Als App aufs iPhone oder iPad: im Teilen-Menü „Zum Home-Bildschirm“ wählen.</p>
     <p class="priv" style="margin-top:14px">Alles läuft lokal in deinem Browser. Liest PES Version 1 bis 10 und PEC, wandelt DST, EXP, JEF, VP3, VIP, HUS, XXX, PCS, SEW, SHV und rund 30 weitere Stickformate sowie SVG, PNG und JPG in PES um.</p>
   </div>
   <div class="sec needs-file">
@@ -217,6 +224,27 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
     <p id="sub"></p>
     <div class="figs" id="figs"></div>
     <p id="hoopNote" hidden></p>
+  </div>
+<style>
+.editBtns{display:flex;flex-wrap:wrap;gap:8px}
+.editBtns .btn{padding:0 14px}
+#editSec .btn[disabled]{opacity:.45;cursor:default}
+#editInfo{margin:4px 0 12px}
+#editInfo.bad{color:var(--acc);font-weight:600}
+.fixBtns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.installBox{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+</style>
+  <div class="sec needs-file" id="editSec">
+    <h2>Drehen, spiegeln, Größe</h2>
+    <div class="editBtns">
+      <button class="btn" id="rotL" type="button" title="90° nach links drehen" aria-label="90° nach links drehen"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v5h5"/><path d="M3.6 9A8.5 8.5 0 1 1 6 17.5"/></svg>90°</button>
+      <button class="btn" id="rotR" type="button" title="90° nach rechts drehen" aria-label="90° nach rechts drehen"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4v5h-5"/><path d="M20.4 9A8.5 8.5 0 1 0 18 17.5"/></svg>90°</button>
+      <button class="btn" id="flipH" type="button" title="Links und rechts tauschen" aria-label="Waagrecht spiegeln"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2v20" stroke-dasharray="2 2.5"/><path d="M9 6L3 12l6 6z" fill="currentColor"/><path d="M15 6l6 6-6 6z"/></svg>waagrecht</button>
+      <button class="btn" id="flipV" type="button" title="Oben und unten tauschen" aria-label="Senkrecht spiegeln"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12h20" stroke-dasharray="2 2.5"/><path d="M6 9l6-6 6 6z" fill="currentColor"/><path d="M6 15l6 6 6-6z"/></svg>senkrecht</button>
+    </div>
+    <div class="ctl" style="margin-top:12px"><label for="eScale">Größe<output id="oScale">100 %</output><input type="range" id="eScale" min="50" max="200" step="1" value="100"></label></div>
+    <p class="hint" id="editInfo" hidden></p>
+    <button class="btn" id="editReset" type="button">Zurücksetzen</button>
   </div>
 <style>
 #sendSec .chk2{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
@@ -233,10 +261,11 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
     <h2>An die Stickmaschine senden</h2>
     <select id="machine" aria-label="Stickmaschine"><option value="nv2700">Brother Innov-is NV2700</option><option value="generic">Andere Maschine</option></select>
     <ul class="chk2" id="ready"></ul>
-    <button class="btn pri" id="sendSave" type="button" style="width:100%;justify-content:center">PES für die Maschine speichern (.zip)</button>
+    <div class="fixBtns" id="readyFix" hidden></div>
+    <button class="btn pri" id="sendSave" type="button" style="width:100%;justify-content:center">PES für die Maschine speichern</button>
     <p class="hint" id="sendStatus" role="status"></p>
     <details id="routeApp" open><summary>Per WLAN vom Handy oder Tablet (App Artspira)</summary><ol>
-      <li>PES hier speichern und die ZIP-Datei in der Dateien-App öffnen bzw. entpacken.</li>
+      <li>PES hier speichern – die Datei landet in der Dateien-App bzw. im Download-Ordner.</li>
       <li>Maschine und Handy ins selbe WLAN bringen und die Maschine in der kostenlosen Brother-App <b>Artspira</b> verbinden.</li>
       <li>In Artspira die PES-Datei über „Externe Dateien importieren“ (Import External Files) hinzufügen – sie landet bei den eigenen Kreationen.</li>
       <li>Das Motiv dort auswählen und an die Maschine senden. An der Maschine erscheint es zum Sticken.</li>
@@ -244,11 +273,11 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
     <details id="routePc"><summary>Per WLAN vom Windows-PC (Design Database Transfer)</summary><ol>
       <li>Kostenloses Brother-Programm <b>Design Database Transfer</b> installieren (nur Windows).</li>
       <li>PC und Maschine ins selbe WLAN bringen und die Maschine im Programm einmalig registrieren.</li>
-      <li>Die entpackte PES-Datei zur Übertragungsliste hinzufügen und auf „Übertragung“ klicken.</li>
+      <li>Die PES-Datei zur Übertragungsliste hinzufügen und auf „Übertragung“ klicken.</li>
       <li>An der Maschine das Motiv aus dem Speicher abrufen.</li>
     </ol></details>
     <details id="routeUsb"><summary>Per USB-Stick</summary><ol>
-      <li>PES-Datei entpacken und direkt auf einen USB-Stick kopieren (keine Unterordner).</li>
+      <li>PES-Datei direkt auf einen USB-Stick kopieren (nicht in einen Unterordner).</li>
       <li>Stick an der Maschine einstecken und das Motiv über das Speicher-/USB-Symbol öffnen.</li>
     </ol></details>
     <p class="hint">Direkt aus dem Browser kann nichts an die Maschine gesendet werden: Brother hat das WLAN-Protokoll nicht veröffentlicht, und Webseiten dürfen keine Geräte im Heimnetz ansprechen.</p>
@@ -290,7 +319,7 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
     <div id="optRes" hidden>
       <table id="optTable"></table>
       <p class="hint" id="optLog"></p>
-      <button class="btn pri" id="optSave" type="button" style="width:100%;justify-content:center;margin-top:8px">Optimierte PES speichern (.zip)</button>
+      <button class="btn pri" id="optSave" type="button" style="width:100%;justify-content:center;margin-top:8px">Optimierte PES speichern</button>
       <button class="btn" id="optUndo" type="button" style="width:100%;justify-content:center;margin-top:8px">Original wiederherstellen</button>
       <p class="hint" id="optStatus" role="status"></p>
     </div>
@@ -306,8 +335,14 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
     <div class="thumbs" id="thumbs"></div>
     <ul id="warn"></ul>
   </div>
-  <div class="sec needs-file">
-    <button class="btn" id="pngBtn" type="button">Als Bild speichern</button>
+  <div class="sec needs-file" id="printSec">
+    <h2>Drucken &amp; exportieren</h2>
+    <div class="editBtns">
+      <button class="btn" id="tplBtn" type="button">Schablone 1:1 drucken</button>
+      <button class="btn" id="sheetBtn" type="button">Arbeitsblatt drucken</button>
+      <button class="btn" id="pngBtn" type="button">Als Bild speichern</button>
+    </div>
+    <p class="hint">Schablone: Im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen. Der Kontrollbalken auf dem Ausdruck muss genau 5 cm lang sein.</p>
     <p class="priv" style="margin-top:14px">Dateien werden nur in deinem Browser verarbeitet und nirgends hochgeladen. Liest PES Version 1 bis 10 und PEC, wandelt DST, EXP, JEF, VP3, VIP, HUS, XXX, PCS, SEW, SHV und rund 30 weitere Stickformate sowie SVG, PNG und JPG in PES um.</p>
   </div>
 </aside>
@@ -321,6 +356,32 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
 #dlg img{width:100%;height:auto;max-height:62vh;object-fit:contain;border-radius:10px;background:#fff}
 #dlg p{margin:0;font-size:14px;color:var(--mute)}
 </style>
+<style>
+#printArea{display:none}
+@media print{
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;font:10.5pt/1.4 Figtree,system-ui,sans-serif}
+  #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.pHead{font-size:13pt;margin:0 0 4mm}
+.pTpl svg{display:block;margin:0 auto}
+.pFoot{display:flex;gap:4mm;align-items:center;margin-top:4mm;font-size:9pt}
+.pBar{flex:none;width:50mm;height:3mm;border:.3mm solid #000;border-top:0}
+.pWarn{color:#c00;font-weight:700}
+.pTop{display:grid;grid-template-columns:85mm minmax(0,1fr);gap:6mm;align-items:start;margin-bottom:6mm}
+.pTop img{width:85mm;height:auto;border:.2mm solid #ccc;border-radius:2mm}
+.pTop dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.5mm 4mm;margin:0;font-size:10.5pt}
+.pTop dt{color:#555}.pTop dd{margin:0}
+.pTab{width:100%;border-collapse:collapse;font-size:10pt}
+.pTab th,.pTab td{border-bottom:.2mm solid #bbb;padding:1.8mm 2mm;text-align:left;vertical-align:middle}
+.pTab td:nth-child(4),.pTab td:nth-child(5),.pTab th:nth-child(4),.pTab th:nth-child(5){text-align:right}
+.pTab tr{break-inside:avoid}
+.pSw{display:inline-block;width:7mm;height:7mm;border-radius:50%;border:.2mm solid #888;vertical-align:middle}
+.pChk{font-size:14pt;text-align:center!important}
+.pNote{color:#666;font-size:8.5pt;margin-top:4mm}
+</style>
+<div id="printArea"></div>
 <dialog id="dlg"><div><img id="dlgImg" alt="Stickmuster als Bild"><p>Bild gedrückt halten (Handy) oder Rechtsklick → „Bild speichern“.</p><button class="btn" id="dlgClose" type="button">Schließen</button></div></dialog>
 
 <script>
@@ -2508,6 +2569,103 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
 
 </script>
 <script>
+/* Bearbeiten (drehen, spiegeln, skalieren) und Positionierschablone. DOM-frei.
+ * Transformation t = { m: [a, b, c, d], s }: x' = s·(a·x + b·y), y' = s·(c·x + d·y), um die Motivmitte, y nach unten. */
+(function (root) {
+  "use strict";
+  var PES = root.PES || (typeof require !== "undefined" ? require("./pes.js") : null);
+  var Fm = root.Formats || (typeof require !== "undefined" ? require("./formats.js") : null);
+  var MAXST = 121; // längster Stich, den die Maschine in einem Zug fährt (0,1 mm)
+  var OPS = { rotR: [0, -1, 1, 0], rotL: [0, 1, -1, 0], flipH: [-1, 0, 0, 1], flipV: [1, 0, 0, -1] };
+
+  function ident() { return { m: [1, 0, 0, 1], s: 1 }; }
+  function isIdentity(t) { return !t || (t.m[0] === 1 && t.m[1] === 0 && t.m[2] === 0 && t.m[3] === 1 && t.s === 1); }
+  function mul(o, m) { return [o[0] * m[0] + o[1] * m[2], o[0] * m[1] + o[1] * m[3], o[2] * m[0] + o[3] * m[2], o[2] * m[1] + o[3] * m[3]]; }
+  // Neue Operation wirkt auf das, was man gerade sieht (von links multipliziert)
+  function op(t, name) { if (!OPS[name]) throw new Error("Unbekannte Operation " + name); return { m: mul(OPS[name], t.m), s: t.s }; }
+  function withScale(t, s) { return { m: t.m.slice(), s: s }; }
+  function swapsAxes(t) { return t.m[0] === 0; }
+  function describe(t) {
+    if (isIdentity(t)) return "";
+    var m = t.m, parts = [], det = m[0] * m[3] - m[1] * m[2], same = function (a, b) { return a.every(function (v, i) { return v === b[i]; }); };
+    if (det < 0 && same(m, OPS.flipH)) parts.push("waagrecht gespiegelt");
+    else if (det < 0 && same(m, OPS.flipV)) parts.push("senkrecht gespiegelt");
+    else {
+      // erst drehen, dann waagrecht spiegeln: m = flipH · r
+      var r = det < 0 ? mul(OPS.flipH, m) : m;
+      var ang = ((Math.round(Math.atan2(r[2], r[0]) * 180 / Math.PI) % 360) + 360) % 360;
+      if (ang === 90) parts.push("90° nach rechts gedreht"); else if (ang === 180) parts.push("180° gedreht"); else if (ang === 270) parts.push("90° nach links gedreht");
+      if (det < 0) parts.push("waagrecht gespiegelt");
+    }
+    if (t.s !== 1) parts.push(Math.round(t.s * 100) + " %");
+    return parts.join(", ");
+  }
+
+  // Liefert die transformierte Stichfolge [[x, y, cmd]] (0,1 mm) mit den Garnen des Musters
+  function apply(P, t) {
+    var b = P.bounds, cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, m = t.m, s = t.s;
+    var st = [], pc = -1, px = 0, py = 0;
+    for (var i = 0; i < P.cmds.length; i++) {
+      var c = P.cmds[i], dx = P.xs[i] - cx, dy = P.ys[i] - cy;
+      var x = Math.round(s * (m[0] * dx + m[1] * dy)), y = Math.round(s * (m[2] * dx + m[3] * dy));
+      if (c === 0 && pc === 0 && s > 1) {
+        // Beim Vergrößern zu lang gewordene Stiche teilen (vorher schon zu lange bleiben – das ist Sache des Optimierers)
+        var L = Math.hypot(x - px, y - py);
+        if (L > MAXST && L / s <= MAXST + 0.5) {
+          var n = Math.ceil(L / MAXST);
+          for (var k = 1; k < n; k++) st.push([Math.round(px + (x - px) * k / n), Math.round(py + (y - py) * k / n), 0]);
+        }
+      }
+      st.push([x, y, c]); pc = c; px = x; py = y;
+    }
+    return { stitches: st, threads: P.threads };
+  }
+
+  function toPes(P, t, meta) {
+    meta = meta || {};
+    var r = apply(P, t);
+    var n = Fm.stopsToColors(Fm.normalize({ st: r.stitches, threads: r.threads.map(function (x) { return Object.assign({}, x); }), meta: {} }));
+    var bytes = PES.write({ stitches: n.stitches, threads: n.threads, name: meta.name || "", category: meta.category || "", author: meta.author || "",
+      keywords: meta.keywords || "", comments: meta.comments || "", keepJumps: true });
+    return { bytes: bytes };
+  }
+
+  // Positionierschablone im Maßstab 1:1 als SVG (Einheiten 0,1 mm, Breite/Höhe in mm)
+  function templateSvg(P, o) {
+    o = o || {};
+    var b = P.bounds, cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, M = o.margin === undefined ? 80 : o.margin;
+    var hw = o.hoop ? o.hoop.w * 10 : 0, hh = o.hoop ? o.hoop.h * 10 : 0;
+    var W = Math.ceil(Math.max(b.w, hw) + 2 * M), H = Math.ceil(Math.max(b.h, hh) + 2 * M);
+    var out = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + W / 10 + 'mm" height="' + H / 10 + 'mm" viewBox="' + (-W / 2) + " " + (-H / 2) + " " + W + " " + H + '">'];
+    if (o.hoop) {
+      var r = Math.min(140, hw / 6);
+      out.push('<rect x="' + (-hw / 2) + '" y="' + (-hh / 2) + '" width="' + hw + '" height="' + hh + '" rx="' + r + '" fill="none" stroke="#555" stroke-width="3" stroke-dasharray="24 12"/>');
+    }
+    out.push('<rect x="' + (-b.w / 2) + '" y="' + (-b.h / 2) + '" width="' + b.w + '" height="' + b.h + '" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="10 8"/>');
+    // Stiche je Farbblock
+    var blk = 0, d = "", pc = -1, paths = [];
+    var flush = function () { if (d) { var th = (P.blocks[blk] && P.blocks[blk].thread) || { hex: "#000000" }; paths.push('<path d="' + d + '" fill="none" stroke="' + th.hex + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>'); } d = ""; };
+    for (var i = 0; i < P.cmds.length; i++) {
+      var c = P.cmds[i];
+      if (c === 3) { flush(); blk++; pc = c; continue; }
+      if (c === 0) { var x = Math.round(P.xs[i] - cx), y = Math.round(P.ys[i] - cy); d += (pc === 0 ? "L" : "M") + x + " " + y; }
+      pc = c;
+    }
+    flush();
+    out.push(paths.join(""));
+    // Mittelkreuz über die ganze Schablone, Kreis in der Mitte, Kennzeichnung oben
+    out.push('<g stroke="#000" stroke-width="2.5" fill="none"><path d="M' + (-W / 2) + " 0H" + W / 2 + "M0 " + (-H / 2) + "V" + H / 2 + '" stroke-dasharray="40 10 6 10"/><circle r="20"/></g>');
+    out.push('<text x="0" y="' + Math.round(-Math.max(b.h, hh) / 2 - 24) + '" text-anchor="middle" font-size="34" font-family="sans-serif" font-weight="700" fill="#000">▲ OBEN</text>');
+    out.push("</svg>");
+    return { svg: out.join(""), w: W, h: H, paths: paths.length };
+  }
+
+  var api = { ident: ident, isIdentity: isIdentity, op: op, withScale: withScale, swapsAxes: swapsAxes, describe: describe, apply: apply, toPes: toPes, templateSvg: templateSvg, MAXST: MAXST };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Edit = api;
+})(typeof self !== "undefined" ? self : this);
+
+</script>
+<script>
 {
 const EXAMPLE_NAME = "Herz-im-Ring.pes";
 const EXAMPLE_B64 = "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ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAAC2DgAx//CGAoYC4AGwAZAAkKegCKAAAABwABAAeAAAAAB/AH9/fX99f3x+e3x6fHp8eXp4eXh4eHh3dnh2d3Z2dXd1d3R2dXZ1dnZ1d3Z3dXh1enV7dHx1fnR/dQF0AnUEdQV2BnYIdwl4CXkKewt7C30Mfwt/CwIKAgoECgQIBggGBwcGCAQHBAcEBwIGAQUBBAEDAAIAAQB/AH4BfQF8AXsCegR5BHkEeQZ4B3kIegh6CnwKfAp+C34LAQwBCwMLBQoFCQcJCAgJBgoFCgQLAgsBC38Mfgx8C3sMegt4C3cLdwp2C3UKdQp0CnUJdQl2CnYJdgh4CXgIeQh6CHwHfAZ8Bn4FfwR/A38DAAEAAQAAAnp4AH58CgAAfHMAfnwPAAB8bgB9fBUAAHxnAH18HAAAfHIAbgB9fCMAAHxnAHIAfHwdAA4AAHxbAHYAfHwaABkAAHxyAFcAe3wXACUAAHxnAFkAe3wUACMADgAAfFsAXAB7fBIAIwAZAAB8cgBdAF4AfHwPACMAJQAAfGcAXQBgAHt8DQAjACMADgAAfFsAXQBjAHt8CwAjACMAGQAAfHIAXQBdAGUAfHwIACMAIwAlAAB8ZwBdAF0AZwB8fCgAIwAjAA4AAHxbAF0AXQBqAHx8JgAjACMAGQAAfHIAXQBdAF0AbgB8fCIAIwAjACUAAHxnAF0AXQBdAHEAfHweACMAIwAjAA4AAHxbAF0AXQBdAHUAfHwbACMAIwAjABkAAHxyAF0AXQBdAFcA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AAAAQAIAAAAAQAIAAAAAQAIAAAAAQAQAAAAAIAgAAAAAEPD/////DwAAAAAAAAAAAAAAAPD/////DwgAAAAAEAQAAAAAIAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIABCAAQAIAO8wAQAKAQAIBQAJAgAECQAJAgAEAQAIgAAAEQAIgAAAEQAJAAAAEQAJAAAACQAKAAAABQAIAAQABQAIAAYAAQAIAAmAAQAIABBAAQAIAGAgAQAIAIAQAQAIAQAYAQAIAQAEAQAIAgAEAQAIAgAEAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAQAAAAAIAgAAAAAEPD/////DwAAAAAAAAAAAAAAAPD/////DwgA8A8AEAQA/n8AIAKA//8BQALAD/ADQALwA8APQAL4AAAfQAJ4AAAeQAI8AAA8QAIeAAB4QAIOAABwQAIPAADwQAIHAADgQAIHAADgQIIDAADAQYIDAADAQYIDAADAQYICAABAQYIDAADAQYIDAADAQYIDAADAQYIDAADAQQIHAADgQAIHAADgQAIPAADwQAIOAABwQAIeAAB4QAI8AAA8QAJ4AAAeQAL4AAAfQALwA8APQALAD/ADQAKA//8BQAQAfn8AIAgA8A8AEPD/////DwAAAAAAAAAAAAAAAPD/////DwgAAAAAEAQAAAAAIAIAAAAAQAIAgAEAQAIAwAMAQAIAgAEAQAIAQAIAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQALAAAADQALgAYAHQALAAAADQAJAAYACQAIAAAAAQAIAAAAAQAIAAAAAQAIAAAAAQAQAAAAAIAgAAAAAEPD/////DwAAAAAAAAMFFgMLICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHxftKBCCd4cAAKnoAAA=";
@@ -2519,6 +2677,7 @@ const octx = ov.getContext("2d");
 const nf = new Intl.NumberFormat("de-DE");
 const mmf = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const mm = v => mmf.format(v / 10);
+const curBase = () => fileName.replace(/\.[^.]+$/, "") || "stickmuster";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const HOOPS = [[100,100],[130,180],[160,260],[180,300],[200,200],[200,300],[240,360],[272,408]];
 const MACHINES = {
@@ -2536,6 +2695,7 @@ const FABRICS = {
   raster: { c: "#ffffff", grid: true }
 };
 
+let edit = { base: null, t: null }, editDesc = "";
 let D = null, fileName = "", isExample = false, genFrom = "", conv = null, fmt = null, curBuf = null, orig = null, AN = null;
 let view = { s: 1, cx: 0, cy: 0 };
 let opt = { real: true, jumps: false, hoop: true, fabric: "weiss" };
@@ -2716,7 +2876,7 @@ function tick(t) {
 }
 
 // ---------- Laden ----------
-function load(buf, name, example, generated) {
+function load(buf, name, example, generated, keepEdit) {
   let d;
   try { d = PES.parse(new Uint8Array(buf)); }
   catch (e) { showErr(`„${name}“ konnte nicht gelesen werden: ${e.message}`); return; }
@@ -2725,7 +2885,9 @@ function load(buf, name, example, generated) {
   D = d; fileName = name; isExample = example; genFrom = generated || ""; curBuf = buf.slice(0);
   if (generated !== "Optimierung") { orig = null; $("#optRes").hidden = true; }
   if (generated) D.hoop = null; // selbst geschriebener Standardkopf, kein echter Rahmen
-  if (!generated) { conv = null; $("#conv").hidden = true; fmt = null; $("#fmtBox").hidden = true; }
+  if (keepEdit) { D.hoop = edit.base.hoop; editDesc = Edit.describe(edit.t); }
+  else { edit = { base: { buf: buf.slice(0), name, example, gen: generated || "", hoop: D.hoop, w: D.bounds.w, h: D.bounds.h, meta: D.meta }, t: Edit.ident() }; editDesc = ""; }
+  if (!generated && !keepEdit) { conv = null; $("#conv").hidden = true; fmt = null; $("#fmtBox").hidden = true; }
   const n = D.cmds.length;
   blockOf = new Uint16Array(n);
   D.stitchPrefix = new Uint32Array(n);
@@ -2754,7 +2916,7 @@ function renderPanel() {
   const m = D.meta, st = D.stats;
   const title = m.name || fileName.replace(/\.[^.]+$/, "") || m.pecLabel;
   $("#title").textContent = title;
-  $("#fname").textContent = fileName + (isExample ? " · Beispieldatei" : genFrom === "Optimierung" ? " · optimiert" : genFrom ? " · erzeugt aus " + genFrom : "");
+  $("#fname").textContent = fileName + (isExample ? " · Beispieldatei" : genFrom === "Optimierung" ? " · optimiert" : genFrom ? " · erzeugt aus " + genFrom : "") + (editDesc ? " · " + editDesc : "");
   $("#sub").textContent = `${D.format} ${D.format === "PES" ? "Version " + String(D.version).replace(".", ",") : ""} · ${mm(D.bounds.w)} × ${mm(D.bounds.h)} mm`;
   const minutes = st.stitches / M().spm + st.colorChanges * 0.5;
   const figs = [
@@ -2775,6 +2937,7 @@ function renderPanel() {
   else hn.textContent = `Passt in einen ${hoop.w} × ${hoop.h} mm Rahmen (kleinster üblicher).`;
 
   renderColors();
+  renderEdit();
 
   const rows = [
     ["Format", `${D.format}${D.format === "PES" ? " Version " + String(D.version).replace(".", ",") : ""} (${D.signature})`],
@@ -2828,22 +2991,70 @@ function renderColors() {
 }
 
 // ---------- PNG ----------
-function exportPng() {
-  if (!D) return;
-  const b = D.bounds, max = 2000, margin = 60;
+function renderImage(max, bg, all) {
+  const b = D.bounds, margin = Math.round(max * 0.03);
   const sc = Math.min((max - 2 * margin) / Math.max(b.w, 1), (max - 2 * margin) / Math.max(b.h, 1));
   const w = Math.round(b.w * sc + 2 * margin), h = Math.round(b.h * sc + 2 * margin);
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   const g = c.getContext("2d");
-  const keep = { ctx, view: { ...view }, W, H };
+  const keep = { ctx, view: { ...view }, W, H, hidden, solo };
   ctx = g; W = w; H = h; view = { s: sc, cx: (b.minX + b.maxX) / 2, cy: (b.minY + b.maxY) / 2 };
-  try { g.fillStyle = makePattern(g); g.fillRect(0, 0, w, h); drawRange(0, D.cmds.length); }
-  finally { ctx = keep.ctx; view = keep.view; W = keep.W; H = keep.H; }
-  const url = c.toDataURL("image/png"), base = (fileName.replace(/\.[^.]+$/, "") || "stickmuster");
+  if (all) { hidden = new Set(); solo = -1; }
+  try { g.fillStyle = bg || makePattern(g); g.fillRect(0, 0, w, h); drawRange(0, D.cmds.length); }
+  finally { ctx = keep.ctx; view = keep.view; W = keep.W; H = keep.H; hidden = keep.hidden; solo = keep.solo; }
+  return c;
+}
+function exportPng() {
+  if (!D) return;
+  const c = renderImage(2000), url = c.toDataURL("image/png"), base = curBase();
   const showDlg = () => { $("#dlgImg").src = url; const dlg = $("#dlg"); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); };
   if (!dl) { showDlg(); return; }
   c.toBlob(b => { dl.save({ filename: base + ".png", data: b }).catch(err => { if (err && err.code !== "declined") showDlg(); }); }, "image/png");
 }
+
+// ---------- Drucken ----------
+function threadInfo(t) { return [t.catalog && t.source === "pes" ? "Nr. " + t.catalog : "", t.brand, t.source === "pec" ? "PEC-Palette " + t.pecIndex : ""].filter(Boolean).join(" · "); }
+async function printNow(landscape) {
+  const pa = $("#printArea");
+  pa.insertAdjacentHTML("afterbegin", `<style>@page{size:A4 ${landscape ? "landscape" : "portrait"};margin:10mm}</style>`);
+  await Promise.all([...pa.querySelectorAll("img")].map(i => (i.decode ? i.decode().catch(() => {}) : null)));
+  window.print();
+}
+window.addEventListener("afterprint", () => { $("#printArea").innerHTML = ""; });
+function printTemplate() {
+  if (!D) return;
+  const title = $("#title").textContent;
+  const fitsP = r => r.w <= 1900 && r.h <= 2550, fitsL = r => r.w <= 2770 && r.h <= 1680;
+  let useHoop = hoop && !hoop.tooSmall ? hoop : null;
+  let r = Edit.templateSvg(D, { hoop: useHoop });
+  if (useHoop && !fitsP(r) && !fitsL(r)) { useHoop = null; r = Edit.templateSvg(D, {}); }
+  const landscape = !fitsP(r) && fitsL(r), fits = fitsP(r) || fitsL(r);
+  $("#printArea").innerHTML = `<div class="pHead"><b>${esc(title)}</b> · Positionierschablone 1:1 · Motiv ${mm(D.bounds.w)} × ${mm(D.bounds.h)} mm${useHoop ? ` · Rahmen ${useHoop.w} × ${useHoop.h} mm` : ""}</div>
+    <div class="pTpl">${r.svg}</div>
+    <div class="pFoot"><span class="pBar"></span><span>Kontrolle: Der Balken muss genau 50 mm lang sein – sonst im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen. Mittelkreuz auf die Markierung am Stoff legen, „OBEN“ zeigt nach oben.</span></div>
+    ${fits ? "" : '<p class="pWarn">Das Motiv ist größer als eine A4-Seite und wird beim Drucken abgeschnitten.</p>'}`;
+  printNow(landscape);
+}
+function printSheet() {
+  if (!D) return;
+  const st = D.stats, m = M(), title = $("#title").textContent;
+  const img = renderImage(1400, "#ffffff", true).toDataURL("image/png");
+  const minutes = Math.max(1, Math.round(st.stitches / m.spm + st.colorChanges * 0.5));
+  const facts = [["Größe", `${mm(D.bounds.w)} × ${mm(D.bounds.h)} mm`], ["Stiche", nf.format(st.stitches)], ["Farben", nf.format(st.colors)], ["Fadenschnitte", nf.format(st.trims)],
+    ["Oberfaden", mmf.format(st.threadLength / 10000) + " m"], ["Nähzeit", `ca. ${nf.format(minutes)} min (${m.name})`], ["Rahmen", hoop ? `${hoop.w} × ${hoop.h} mm` : "passt in keinen üblichen Rahmen"],
+    ["Datei", fileName + (editDesc ? " · " + editDesc : "")]];
+  const rows = D.blocks.map((b, i) => {
+    const t = b.thread, info = threadInfo(t);
+    return `<tr><td>${i + 1}</td><td><span class="pSw" style="background:${t.hex}"></span></td><td><b>${esc(tName(t))}</b><br><small>${esc(t.hex.toUpperCase())}${info ? " · " + esc(info) : ""}</small></td><td>${nf.format(b.stitches)}</td><td>${mmf.format(b.length / 10000)} m</td><td class="pChk">☐</td></tr>`;
+  }).join("");
+  $("#printArea").innerHTML = `<div class="pHead"><b>${esc(title)}</b> · Arbeitsblatt</div>
+    <div class="pTop"><img src="${img}" alt=""><dl>${facts.map(f => `<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join("")}</dl></div>
+    <table class="pTab"><thead><tr><th>Nr.</th><th></th><th>Garn</th><th>Stiche</th><th>Faden</th><th>✓</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="pNote">Erstellt mit dem PES-Viewer · Farben am Bildschirm und im Druck weichen vom echten Garn ab.</p>`;
+  printNow(false);
+}
+$("#tplBtn").addEventListener("click", printTemplate);
+$("#sheetBtn").addEventListener("click", printSheet);
 
 // ---------- Ereignisse ----------
 $("#file").addEventListener("change", e => {
@@ -3014,7 +3225,9 @@ async function runConvert() {
     const base = c.name.replace(/\.[^.]+$/, "");
     const bytes = PES.write({ stitches: r.stitches, threads: r.threads, name: base, category: "Konvertiert", author: "PES-Viewer", comments: "Aus " + c.name });
     c.bytes = bytes; c.base = base;
+    const keepT = edit.base && edit.base.name === base + ".pes" ? edit.t : null;
     load(bytes.slice().buffer, base + ".pes", false, c.kind === "svg" ? "SVG" : "Bild");
+    if (keepT && !Edit.isIdentity(keepT)) { edit.t = keepT; applyEdit(); }
     warn = warn.concat(r.warnings);
     if (D.stats.stitches > 60000) warn.push("Sehr viele Stiche – Größe oder Dichte verringern.");
     st.textContent = "Fertig in " + Math.max(0.1, Math.round((performance.now() - t0) / 100) / 10).toLocaleString("de-DE") + " s · " + nf.format(D.stats.stitches) + " Stiche" + (warn.length ? " · " + warn.join(" ") : "");
@@ -3026,8 +3239,13 @@ async function runConvert() {
 async function savePes(bytes, base, st) {
   const d = dl || await Promise.race([dlReady, new Promise(r => setTimeout(() => r(null), 4000))]);
   if (!d) { st.className = "hint bad"; st.style.color = "var(--acc)"; st.textContent = "Speichern ist in dieser Ansicht nicht möglich. Bitte die Seite direkt im Browser öffnen."; return; }
-  const z = Digitizer.zip([{ name: base + ".pes", data: bytes }]);
-  try { await d.save({ filename: base + "-pes.zip", data: z }); st.style.color = ""; st.textContent = "Gespeichert: " + base + "-pes.zip – ZIP entpacken und die PES-Datei auf den USB-Stick kopieren."; }
+  // Direkt als .pes; nur in claude.ai weiter als ZIP (dortige Download-Schnittstelle)
+  const zipIt = d !== browserDl, filename = base + (zipIt ? "-pes.zip" : ".pes");
+  const data = zipIt ? Digitizer.zip([{ name: base + ".pes", data: bytes }]) : bytes;
+  try {
+    await d.save({ filename, data }); st.style.color = "";
+    st.textContent = "Gespeichert: " + filename + (zipIt ? " – ZIP entpacken und die PES-Datei auf den USB-Stick kopieren." : " – direkt auf den USB-Stick kopieren oder per App übertragen.");
+  }
   catch (err) {
     if (err && err.code === "declined") return;
     st.style.color = "var(--acc)"; st.textContent = err && err.code === "host_unavailable" ? "Diese App kann keine Dateien speichern – bitte im Browser oder am Computer öffnen." : "Speichern nicht möglich (" + ((err && err.code) || "Fehler") + ").";
@@ -3050,10 +3268,10 @@ function convertFormat(u8, ext, name) {
   $("#fmtStatus").textContent = ""; $("#fmtBox").hidden = false;
   if (innerWidth < 900) $("#fmtBox").scrollIntoView({ behavior: "smooth", block: "start" });
 }
-$("#fmtSave").addEventListener("click", () => { if (fmt) savePes(fmt.bytes, fmt.base, $("#fmtStatus")); });
+$("#fmtSave").addEventListener("click", () => { if (fmt && curBuf) savePes(new Uint8Array(curBuf), curBase(), $("#fmtStatus")); });
 $("#saveBtn").addEventListener("click", async () => {
   if (!conv || !conv.bytes) return;
-  savePes(conv.bytes, conv.base, $("#cStatus"));
+  savePes(new Uint8Array(curBuf), curBase(), $("#cStatus"));
 });
 
 // ---------- An die Maschine senden ----------
@@ -3071,6 +3289,13 @@ function renderReady() {
   }
   items.push(["y", `Format PES – liest die ${machineKey === "nv2700" ? "NV2700" : "Maschine"} direkt`]);
   items.push(["y", `Nähzeit ca. ${nf.format(Math.max(1, Math.round(D.stats.stitches / m.spm + D.stats.colorChanges * 0.5)))} min bei ${nf.format(m.spm)} Stichen/min inkl. Farbwechsel`]);
+  const fix = [];
+  if (rot) fix.push(`<button class="btn" type="button" data-act="rot">Jetzt um 90° drehen</button>`);
+  if (!fits && m.maxW && edit.base) {
+    const f = Math.max(Math.min(m.maxW / w, m.maxH / h), Math.min(m.maxW / h, m.maxH / w)), sc = Math.floor(edit.t.s * f * 100) / 100;
+    if (sc >= 0.5) fix.push(`<button class="btn" type="button" data-act="scale" data-s="${sc}">Auf ${Math.round(sc * 100)} % verkleinern</button>`);
+  }
+  $("#readyFix").innerHTML = fix.join(""); $("#readyFix").hidden = !fix.length;
   const ic = { y: "✓", n: "✕", h: "!" };
   $("#ready").innerHTML = items.map(i => `<li><b class="${i[0]}">${ic[i[0]]}</b><span>${esc(i[1])}</span></li>`).join("");
 }
@@ -3079,7 +3304,51 @@ $("#machine").addEventListener("change", e => {
   machineKey = e.target.value; try { localStorage.setItem("pesviewer-machine", machineKey); } catch (e2) {}
   if (D) { hoop = pickHoop(); renderPanel(); redraw(); }
 });
-$("#sendSave").addEventListener("click", () => { if (D && curBuf) savePes(new Uint8Array(curBuf), fileName.replace(/\.[^.]+$/, "") || "stickmuster", $("#sendStatus")); });
+$("#sendSave").addEventListener("click", () => { if (D && curBuf) savePes(new Uint8Array(curBuf), curBase(), $("#sendStatus")); });
+
+// ---------- Drehen, spiegeln, Größe ----------
+function editMeta() { const m = edit.base.meta || {}; return { name: m.name || edit.base.name.replace(/\.[^.]+$/, ""), category: m.category, author: m.author, keywords: m.keywords, comments: m.comments }; }
+function applyEdit() {
+  const b = edit.base; if (!b) return;
+  if (Edit.isIdentity(edit.t)) { load(b.buf, b.name, b.example, b.gen, true); return; }
+  try {
+    const r = Edit.toPes(PES.parse(new Uint8Array(b.buf)), edit.t, editMeta());
+    load(r.bytes.slice().buffer, b.name, b.example, b.gen, true);
+  } catch (e) { showErr("Bearbeiten fehlgeschlagen: " + e.message); }
+}
+function editSize(s) { const b = edit.base, sw = Edit.swapsAxes(edit.t); return [(sw ? b.h : b.w) * s, (sw ? b.w : b.h) * s]; }
+function showScale(pct) {
+  const s = pct / 100, [w, h] = editSize(s), info = $("#editInfo");
+  $("#oScale").textContent = `${pct} % · ${mm(w)} × ${mm(h)} mm`;
+  let t = "", bad = false;
+  if (Math.abs(s - 1) > 0.2) {
+    bad = true;
+    t = (s < 1 ? `Stark verkleinert: Die Stichzahl bleibt gleich, die Stiche liegen etwa ${de((1 / (s * s)).toFixed(1))}-mal so dicht – Gefahr von Faden- und Nadelbruch.`
+      : "Stark vergrößert: Die Stichzahl bleibt gleich, Füllungen werden lückenhaft und Satinkanten locker.") + " Für mehr als ±20 % besser neu digitalisieren.";
+  } else if (s !== 1) t = "Bis ±20 % ist eine Größenänderung meist unproblematisch.";
+  if (s !== 1 && conv) t += " Tipp: Bei umgewandelten SVGs oder Bildern die Größe besser oben unter „In PES umwandeln“ ändern – dann wird die Dichte neu berechnet.";
+  info.className = bad ? "hint bad" : "hint"; info.textContent = t; info.hidden = !t;
+}
+function renderEdit() {
+  if (!edit.base) return;
+  const pct = Math.round(edit.t.s * 100);
+  $("#eScale").value = pct; showScale(pct);
+  $("#editReset").disabled = Edit.isIdentity(edit.t);
+}
+for (const k of ["rotL", "rotR", "flipH", "flipV"]) $("#" + k).addEventListener("click", () => { if (!D || !edit.base) return; edit.t = Edit.op(edit.t, k); applyEdit(); });
+let scaleTimer = 0;
+$("#eScale").addEventListener("input", e => {
+  if (!edit.base) return;
+  const pct = +e.target.value; showScale(pct);
+  clearTimeout(scaleTimer); scaleTimer = setTimeout(() => { edit.t = Edit.withScale(edit.t, pct / 100); applyEdit(); }, 350);
+});
+$("#editReset").addEventListener("click", () => { if (!edit.base) return; edit.t = Edit.ident(); applyEdit(); });
+$("#readyFix").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b || !edit.base) return;
+  if (b.dataset.act === "rot") edit.t = Edit.op(edit.t, "rotR");
+  else if (b.dataset.act === "scale") edit.t = Edit.withScale(edit.t, +b.dataset.s);
+  applyEdit();
+});
 
 // ---------- Prüfen & optimieren ----------
 const optDefaults = Optimizer.DEFAULTS;
@@ -3153,7 +3422,7 @@ $("#optBtn").addEventListener("click", () => {
   $("#optStatus").textContent = ""; $("#optRes").hidden = false;
   $("#optRes").scrollIntoView({ behavior: "smooth", block: "nearest" });
 });
-$("#optSave").addEventListener("click", () => { if (D && curBuf) savePes(new Uint8Array(curBuf), fileName.replace(/\.[^.]+$/, ""), $("#optStatus")); });
+$("#optSave").addEventListener("click", () => { if (D && curBuf) savePes(new Uint8Array(curBuf), curBase(), $("#optStatus")); });
 $("#optUndo").addEventListener("click", () => {
   if (!orig) return;
   const o = orig; orig = null; $("#optRes").hidden = true;
@@ -3161,6 +3430,27 @@ $("#optUndo").addEventListener("click", () => {
   if (o.conv) { conv = o.conv; $("#conv").hidden = false; }
   if (o.fmt) { fmt = o.fmt; $("#fmtBox").hidden = false; }
 });
+
+// ---------- App (PWA): Offline, Öffnen mit …, Teilen an … ----------
+if ("serviceWorker" in navigator && !window.claude && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("launchQueue" in window) launchQueue.setConsumer(async p => {
+  if (!p.files || !p.files.length) return;
+  try { openFile(await p.files[0].getFile()); } catch (e) { showErr("Datei konnte nicht geöffnet werden: " + e.message); }
+});
+if (new URLSearchParams(location.search).has("shared")) {
+  history.replaceState(null, "", location.pathname);
+  if ("caches" in window) caches.open("pes-viewer-share").then(async c => {
+    const r = await c.match("shared-file"); if (!r) return;
+    const name = decodeURIComponent(r.headers.get("X-File-Name") || "geteilt"), blob = await r.blob();
+    await c.delete("shared-file");
+    openFile(new File([blob], name, { type: blob.type }));
+  }).catch(e => showErr("Geteilte Datei konnte nicht geöffnet werden: " + e.message));
+}
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("#installBox").hidden = false; });
+window.addEventListener("appinstalled", () => { $("#installBox").hidden = true; installEvt = null; });
+$("#installBtn").addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $("#installBox").hidden = true; });
+if (/iPad|iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone) $("#iosHint").hidden = false;
 
 const ro = new ResizeObserver(() => { resize(); fit(); });
 applyFabric();
