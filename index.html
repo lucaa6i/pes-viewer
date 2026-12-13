@@ -3117,10 +3117,12 @@ $("#pngBtn").addEventListener("click", exportPng);
 $("#dlgClose").addEventListener("click", () => { const d = $("#dlg"); d.close ? d.close() : d.removeAttribute("open"); });
 
 // Zoomen & Verschieben
+const UI_ON_STAGE = ".tools,.play,.emptyState,button,label,input,select,a";
 const ptrs = new Map(); let last = null;
 const rel = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 stage.addEventListener("pointerdown", e => {
-  if (e.target.closest(".tools,.play")) return;
+  // Nur die freie Fläche verschiebt/zoomt. Bedienelemente nie „einfangen“, sonst kommt ihr Klick nicht an.
+  if (e.target.closest(UI_ON_STAGE)) return;
   stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, rel(e)); last = null;
 });
 stage.addEventListener("pointermove", e => {
@@ -3138,7 +3140,7 @@ stage.addEventListener("pointermove", e => {
 const up = e => { ptrs.delete(e.pointerId); last = null; };
 stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
 stage.addEventListener("wheel", e => { e.preventDefault(); const p = rel(e); zoomAt(p.x, p.y, Math.exp(-e.deltaY * 0.0016)); }, { passive: false });
-stage.addEventListener("dblclick", e => { if (!e.target.closest(".tools,.play")) fit(); });
+stage.addEventListener("dblclick", e => { if (!e.target.closest(UI_ON_STAGE)) fit(); });
 window.addEventListener("keydown", e => {
   if (!D || e.target.closest("input,select,textarea")) return;
   if (e.key === " ") { e.preventDefault(); $("#playBtn").click(); }
