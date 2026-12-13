@@ -51,6 +51,13 @@ test("Seite: eingebundene Schriften existieren", () => {
   }
 });
 
+test("Seite: startet im Empty State, Beispiel nur auf Klick", () => {
+  assert.match(html, /class="app empty"/);
+  assert.match(html, /id="exBtn"/);
+  assert.match(html, /id="exBtn2"/);
+  assert.doesNotMatch(scripts[LIBS], /^\s*loadExample\(\);\s*$/m, "Beispiel wird beim Start automatisch geladen");
+});
+
 // ---------- PES-Leser ----------
 test("PES: Beispieldatei wird korrekt gelesen", () => {
   const P = PES.parse(example());

@@ -40,10 +40,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr)}
   #stage{height:auto!important}
 }
 </style>
-<div class="app">
+<div class="app empty" id="app">
 <header>
   <h1><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="15" cy="15" r="9" fill="none" stroke="var(--acc)" stroke-width="2" stroke-dasharray="3 2"/><path d="M15 2v5M15 23v5" stroke="currentColor" stroke-width="2.5"/></svg>PES-Viewer</h1>
-  <span id="fname">Lädt …</span>
+  <span id="fname">Keine Datei geöffnet</span>
   <button class="btn" id="exBtn" type="button">Beispiel</button>
   <label class="btn pri" for="file" tabindex="0" id="openLbl"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0-12l-5 5m5-5l5 5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Datei öffnen</label>
   <input type="file" id="file" accept=".pes,.pec,.dst,.exp,.jef,.vp3,.vip,.hus,.xxx,.pcs,.pcd,.pcq,.pcm,.sew,.shv,.u01,.dsb,.dsz,.tbf,.ksm,.10o,.100,.bro,.emd,.inb,.mit,.new,.phb,.phc,.stx,.zxy,.max,.exy,.fxy,.gt,.tap,.spx,.stc,.zhs,.jpx,.dat,.svg,.png,.jpg,.jpeg,.webp,.gif,.bmp,image/*" hidden>
@@ -61,6 +61,22 @@ main{display:grid;grid-template-columns:minmax(0,1fr)}
 .chip select{background:transparent;border:0;color:#fff;font-weight:600;font-size:14px;min-height:40px;padding:0 2px}
 .chip select option{color:#17171c}
 .sp{flex:1}
+.emptyState{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#17171c}
+.emptyState::before{content:"";position:absolute;inset:14px;border:2px dashed rgba(23,23,28,.22);border-radius:18px;pointer-events:none}
+.emptyState>*{position:relative}
+.emptyState h2{margin:6px 0 0;font-size:clamp(22px,3vw,28px);font-weight:800;line-height:1.1}
+.emptyState p{margin:0;max-width:34em;color:#55555f;font-size:15px}
+.emptyState .btn{background:#fff;color:#17171c;border-color:#d8d5cf}
+.emptyState .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.emptyBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0 4px}
+.emptyState .coarse{display:none}@media(pointer:coarse){.emptyState .fine{display:none}.emptyState .coarse{display:inline}}
+.emptyState .emptyPriv{font-size:13px;color:#77777f}
+.app.empty .emptyState{display:flex}
+.app.empty .tools,.app.empty .play,.app.empty .needs-file{display:none}
+#stage.drag .emptyState{visibility:hidden}
+#stage.darkfab .emptyState{color:#f1f0ee}
+#stage.darkfab .emptyState p{color:#c4c4cc}
+#stage.darkfab .emptyState::before{border-color:rgba(255,255,255,.28)}
 .play{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(23,23,28,.86);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .play button{width:44px;height:44px;border-radius:50%;border:0;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}
 .play input[type=range]{flex:1;accent-color:var(--acc);height:44px}
@@ -70,6 +86,16 @@ main{display:grid;grid-template-columns:minmax(0,1fr)}
 </style>
 <section id="stage" aria-label="Stickmuster">
   <canvas id="cv"></canvas><canvas id="ov"></canvas>
+  <div class="emptyState" id="emptyState">
+    <svg width="64" height="64" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="15" cy="15" r="9" fill="none" stroke="var(--acc)" stroke-width="1.4" stroke-dasharray="3 2"/><path d="M15 2v5M15 23v5" stroke="currentColor" stroke-width="1.6"/></svg>
+    <h2><span class="fine">Stickdatei hierher ziehen</span><span class="coarse">Stickdatei öffnen</span></h2>
+    <p>PES, PEC, DST, JEF und rund 40 weitere Formate – oder ein SVG bzw. Bild, das automatisch digitalisiert wird.</p>
+    <div class="emptyBtns">
+      <label class="btn pri" for="file" tabindex="0" id="openLbl2">Datei öffnen</label>
+      <button class="btn" id="exBtn2" type="button">Beispiel ansehen</button>
+    </div>
+    <p class="emptyPriv">Deine Dateien bleiben in deinem Browser und werden nirgends hochgeladen.</p>
+  </div>
   <div class="tools">
     <button class="chip" id="fitBtn" type="button" aria-label="Ganz zeigen"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
     <button class="chip" id="zin" type="button" aria-label="Vergrößern">+</button>
@@ -128,6 +154,9 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
 #warn{margin:0;padding:0 0 0 18px;color:var(--acc);font-size:14px}
 #err{display:none;margin:16px max(16px,2vw) 0;padding:12px 14px;border-radius:12px;background:var(--acc);color:#fff;font-weight:600}
 .priv{color:var(--mute);font-size:13px;margin:0}
+.app:not(.empty) .only-empty{display:none}
+.introList{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px;line-height:1.4}
+.introList b{font-weight:800}
 </style>
 <style>
 #conv{background:var(--soft)}
@@ -173,7 +202,17 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
     <button class="btn pri" id="fmtSave" type="button" style="width:100%;justify-content:center">PES speichern (.zip)</button>
     <p id="fmtStatus" class="hint" role="status"></p>
   </div>
-  <div class="sec">
+  <div class="sec only-empty" id="intro">
+    <h2>Was kann der PES-Viewer?</h2>
+    <ul class="introList">
+      <li><b>Ansehen</b> – Stickmuster auf Stoff, mit Zoom und Abspielen des Stickablaufs</li>
+      <li><b>Umwandeln</b> – rund 40 Stickformate sowie SVG und Bilder in PES</li>
+      <li><b>Prüfen &amp; optimieren</b> – doppelte, zu kurze oder zu lange Stiche, Dichte, Farbwechsel</li>
+      <li><b>An die Maschine</b> – PES speichern, mit Anleitung für WLAN oder USB-Stick</li>
+    </ul>
+    <p class="priv" style="margin-top:14px">Alles läuft lokal in deinem Browser. Liest PES Version 1 bis 10 und PEC, wandelt DST, EXP, JEF, VP3, VIP, HUS, XXX, PCS, SEW, SHV und rund 30 weitere Stickformate sowie SVG, PNG und JPG in PES um.</p>
+  </div>
+  <div class="sec needs-file">
     <p id="title">—</p>
     <p id="sub"></p>
     <div class="figs" id="figs"></div>
@@ -190,7 +229,7 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
 #sendSec ol li{margin-bottom:4px}
 #machine{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);width:100%;margin-bottom:12px}
 </style>
-  <div class="sec" id="sendSec">
+  <div class="sec needs-file" id="sendSec">
     <h2>An die Stickmaschine senden</h2>
     <select id="machine" aria-label="Stickmaschine"><option value="nv2700">Brother Innov-is NV2700</option><option value="generic">Andere Maschine</option></select>
     <ul class="chk2" id="ready"></ul>
@@ -238,7 +277,7 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:4px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 </style>
-  <div class="sec" id="optSec">
+  <div class="sec needs-file" id="optSec">
     <h2>Prüfen &amp; optimieren</h2>
     <p class="optsum" id="optSum"></p>
     <ul class="finds" id="finds"></ul>
@@ -256,18 +295,18 @@ dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
       <p class="hint" id="optStatus" role="status"></p>
     </div>
   </div>
-  <div class="sec">
+  <div class="sec needs-file">
     <h2>Garnfarben in Stickreihenfolge</h2>
     <ul class="colors" id="colors"></ul>
     <p class="hint">Antippen: nur diese Farbe zeigen · Auge: Farbe aus- oder einblenden</p>
   </div>
-  <div class="sec">
+  <div class="sec needs-file">
     <h2>Datei</h2>
     <dl id="meta"></dl>
     <div class="thumbs" id="thumbs"></div>
     <ul id="warn"></ul>
   </div>
-  <div class="sec">
+  <div class="sec needs-file">
     <button class="btn" id="pngBtn" type="button">Als Bild speichern</button>
     <p class="priv" style="margin-top:14px">Dateien werden nur in deinem Browser verarbeitet und nirgends hochgeladen. Liest PES Version 1 bis 10 und PEC, wandelt DST, EXP, JEF, VP3, VIP, HUS, XXX, PCS, SEW, SHV und rund 30 weitere Stickformate sowie SVG, PNG und JPG in PES um.</p>
   </div>
@@ -2523,7 +2562,7 @@ function makePattern(g0) {
   else { g.fillStyle = f.w; g.fillRect(0, 0, n, 1); g.fillRect(0, 3, n, 1); g.fillRect(0, 0, 1, n); g.fillRect(3, 0, 1, n); }
   return g0.createPattern(t, "repeat");
 }
-function applyFabric() { pattern = makePattern(ctx); stage.style.background = (FABRICS[opt.fabric] || FABRICS.weiss).c; }
+function applyFabric() { pattern = makePattern(ctx); stage.style.background = (FABRICS[opt.fabric] || FABRICS.weiss).c; stage.classList.toggle("darkfab", dark()); }
 const dark = () => opt.fabric === "jeans" || opt.fabric === "schwarz";
 
 // ---------- Ansicht ----------
@@ -2682,6 +2721,7 @@ function load(buf, name, example, generated) {
   try { d = PES.parse(new Uint8Array(buf)); }
   catch (e) { showErr(`„${name}“ konnte nicht gelesen werden: ${e.message}`); return; }
   showErr("");
+  $("#app").classList.remove("empty");
   D = d; fileName = name; isExample = example; genFrom = generated || ""; curBuf = buf.slice(0);
   if (generated !== "Optimierung") { orig = null; $("#optRes").hidden = true; }
   if (generated) D.hoop = null; // selbst geschriebener Standardkopf, kein echter Rahmen
@@ -2818,8 +2858,9 @@ function openFile(f) {
   if (/^(png|jpe?g|webp|gif|bmp)$/.test(ext) || /^image\//.test(f.type)) return createImageBitmap(f).then(b => startConvert({ kind: "img", name: f.name, bmp: b, file: f })).catch(err => showErr("Bild konnte nicht geöffnet werden: " + (err.message || err)));
   f.arrayBuffer().then(b => load(b, f.name, false)).catch(err => showErr("Datei konnte nicht geöffnet werden: " + err.message));
 }
-$("#openLbl").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#file").click(); } });
+for (const id of ["#openLbl", "#openLbl2"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#file").click(); } });
 $("#exBtn").addEventListener("click", loadExample);
+$("#exBtn2").addEventListener("click", loadExample);
 function loadExample() {
   const bin = atob(EXAMPLE_B64), u = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -3029,7 +3070,7 @@ function renderReady() {
     items.push(dn.max <= 3 ? ["y", "Keine Stellen mit 3 oder mehr Stichlagen"] : ["h", `Stellenweise ${de(dn.max.toFixed(1))} Stichlagen – Brother warnt ab 3 überlappenden Lagen vor Faden- oder Nadelbruch (siehe Prüfen & optimieren)`]);
   }
   items.push(["y", `Format PES – liest die ${machineKey === "nv2700" ? "NV2700" : "Maschine"} direkt`]);
-  items.push(["y", `Nähzeit ca. ${nf.format(Math.max(1, Math.round(D.stats.stitches / m.spm)))} min bei ${nf.format(m.spm)} Stichen/min`]);
+  items.push(["y", `Nähzeit ca. ${nf.format(Math.max(1, Math.round(D.stats.stitches / m.spm + D.stats.colorChanges * 0.5)))} min bei ${nf.format(m.spm)} Stichen/min inkl. Farbwechsel`]);
   const ic = { y: "✓", n: "✕", h: "!" };
   $("#ready").innerHTML = items.map(i => `<li><b class="${i[0]}">${ic[i[0]]}</b><span>${esc(i[1])}</span></li>`).join("");
 }
@@ -3125,7 +3166,6 @@ const ro = new ResizeObserver(() => { resize(); fit(); });
 applyFabric();
 resize();
 ro.observe(stage);
-loadExample();
 }
 </script>
 </body>
